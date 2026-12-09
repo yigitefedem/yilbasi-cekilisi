@@ -8,6 +8,7 @@ Kimsenin (organizatör dahil) kime hediye aldığını bilmeden uzaktan yılbaş
 - **Sunucusuz & Kayıtsız:** Hiçbir isim veya sonuç sunucuya gönderilmez. Her şey tarayıcınızda çalışır.
 - **Mesaj Önizlemesinde Sızmaz:** Şifreli veri URL'nin `#s=...` bölümünde tutulur ve katılımcı zarfın mührünü tıklayıp kırmadan isim ekranda görünmez.
 - **Yasaklı Eşleşmeler:** Karşılıklı (`↔`, örn. eşler/kardeşler) veya tek yönlü (`→`) yasaklı eşleşmeler tanımlanabilir.
+- **Kesintisiz Zincir Modu (Tek Halka):** Hediyeyi alanın bir sonrakine hediye verdiği oyun düzeni için tüm katılımcıları tek bir kesintisiz döngüde (`A → B → C → ... → A`) eşleştirir; karşılıklı eşleşmeleri (`A ↔ B`) ve zinciri kıran küçük alt döngüleri engeller.
 - **Kolay Paylaşım:** Tek tıkla bağlantı kopyalama, doğrudan WhatsApp mesajı oluşturma ve kime gönderildiğini takip etme.
 - **Toplu İsim Ekleme:** WhatsApp listesini kopyalayıp yapıştırarak tüm katılımcıları tek seferde ekleyebilirsiniz.
 

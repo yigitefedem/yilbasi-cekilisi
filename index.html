@@ -213,6 +213,45 @@
             </div>
           </div>
 
+          <hr class="card-divider" />
+
+          <!-- Step 4: Draw Mode -->
+          <div class="card-section">
+            <div class="section-head">
+              <span class="step-badge">4</span>
+              <div>
+                <h2>Çekiliş Modu</h2>
+                <p class="section-desc">Hediyeleşmeyi sırayla zincir halinde yapacaksanız Kesintisiz Zincir Modu'nu seçin.</p>
+              </div>
+            </div>
+
+            <div class="mode-grid" role="radiogroup" aria-label="Çekiliş modu seçimi">
+              <label class="mode-option is-selected" data-mode-card="standard">
+                <input type="radio" name="drawMode" value="standard" checked />
+                <div class="mode-option-top">
+                  <span class="mode-radio-dot" aria-hidden="true"></span>
+                  <span class="mode-title">Standart Mod</span>
+                  <span class="mode-tag">Serbest</span>
+                </div>
+                <p class="mode-desc">
+                  Klasik çekiliş. Kimse kendini çekmez ve yasaklı eşleşmelere uyulur; karşılıklı eşleşme oluşabilir.
+                </p>
+              </label>
+
+              <label class="mode-option" data-mode-card="chain">
+                <input type="radio" name="drawMode" value="chain" />
+                <div class="mode-option-top">
+                  <span class="mode-radio-dot" aria-hidden="true"></span>
+                  <span class="mode-title">Kesintisiz Zincir</span>
+                  <span class="mode-tag mode-tag-chain">A → B → C → A</span>
+                </div>
+                <p class="mode-desc">
+                  Tek büyük halka oluşur. Karşılıklı eşleşme (A ↔ B) ve zinciri kıran küçük döngüler engellenir; hediyeyi alan bir sonrakine vererek tüm grup kopmadan tamamlanır.
+                </p>
+              </label>
+            </div>
+          </div>
+
           <!-- Action Footer -->
           <div class="card-footer">
             <div id="drawErrorBox" class="inline-alert hidden" role="alert"></div>
@@ -279,6 +318,7 @@
               </svg>
             </div>
             <h1 id="shareHeading">Kura Hazır!</h1>
+            <div id="shareModeBadge" class="share-mode-badge hidden"></div>
             <p class="share-subtitle">
               Her katılımcının gizli bağlantısı hazırlandı. Kimsenin kimi çektiği bu ekranda gösterilmez. Her kişiye <strong>yalnızca kendi bağlantısını</strong> gönderin.
             </p>
@@ -295,6 +335,10 @@
           </div>
 
           <ul id="shareLinksList" class="share-list" aria-label="Katılımcı gizli bağlantıları"></ul>
+
+          <div id="shareChainTip" class="share-tip share-tip-chain hidden">
+            <strong>Kesintisiz Zincir Modu Aktif:</strong> Hediyeleşmeye gruptan <em>herhangi biri</em> başlayabilir. Hediyeyi alan kişi kendi hediyesini aldığını bildiği kişiye verdiğinde, zincir hiç kopmadan tüm katılımcıları tek seferde dolaşıp ilk kişiye dönecektir.
+          </div>
 
           <div class="share-tip">
             <strong>İpucu:</strong> Kendi adınız da listedeyse, sonucunuzu görmek için isminizin yanındaki <strong>Zarfı Aç</strong> düğmesine tıklayabilirsiniz (yeni sekmede açılır, bu liste kaybolmaz).

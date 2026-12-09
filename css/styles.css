@@ -633,6 +633,137 @@ textarea {
   line-height: 1;
 }
 
+/* ==================== DRAW MODE SELECTOR ==================== */
+.mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.mode-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 15px 16px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  border: 1.5px solid #dcd1be;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mode-option:hover {
+  border-color: #bfb095;
+  background: #fdfbf7;
+}
+
+.mode-option input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.mode-option:focus-within {
+  box-shadow: 0 0 0 3px rgba(30, 86, 69, 0.16);
+}
+
+.mode-option.is-selected {
+  border-color: var(--pine);
+  background: #f3faf7;
+  box-shadow: 0 4px 14px rgba(30, 86, 69, 0.1);
+}
+
+.mode-option-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mode-radio-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #bfb49e;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease;
+}
+
+.mode-radio-dot::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pine);
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+
+.mode-option.is-selected .mode-radio-dot {
+  border-color: var(--pine);
+}
+
+.mode-option.is-selected .mode-radio-dot::after {
+  transform: scale(1);
+}
+
+.mode-title {
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: var(--ink);
+}
+
+.mode-tag {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--paper-soft);
+  border: 1px solid var(--paper-border);
+  color: var(--ink-muted);
+}
+
+.mode-tag-chain {
+  background: var(--gold-soft);
+  border-color: rgba(198, 150, 53, 0.45);
+  color: #704f0f;
+}
+
+.mode-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.share-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px auto 10px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-soft);
+  border: 1px solid rgba(198, 150, 53, 0.45);
+  color: #6e4e0f;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.share-tip-chain {
+  background: var(--pine-soft);
+  border-color: var(--pine-border);
+  color: #163d31;
+}
+
 /* ==================== BUTTONS ==================== */
 .btn {
   display: inline-flex;
@@ -1347,7 +1478,8 @@ textarea {
     padding: 18px;
   }
 
-  .two-col-grid {
+  .two-col-grid,
+  .mode-grid {
     grid-template-columns: 1fr;
   }
 

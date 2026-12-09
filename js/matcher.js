@@ -94,15 +94,172 @@
   }
 
   /**
+   * Computes a cryptographically randomized single Hamiltonian cycle
+   * (p0 -> p1 -> ... -> p_{n-1} -> p0) respecting all exclusions.
+   * Prevents reciprocal pairs (A <-> B) and any sub-cycles that break the chain.
+   */
+  function generateChainDraw(participants, allowed) {
+    const n = participants.length;
+    const allowedSets = allowed.map((list) => new Set(list));
+    const incoming = Array.from({ length: n }, () => []);
+    for (let u = 0; u < n; u++) {
+      for (let k = 0; k < allowed[u].length; k++) {
+        incoming[allowed[u][k]].push(u);
+      }
+    }
+
+    // Start from a vertex with minimum out-degree (tie-broken randomly)
+    let minDeg = Infinity;
+    let startCandidates = [];
+    for (let i = 0; i < n; i++) {
+      if (allowed[i].length < minDeg) {
+        minDeg = allowed[i].length;
+        startCandidates = [i];
+      } else if (allowed[i].length === minDeg) {
+        startCandidates.push(i);
+      }
+    }
+    const start = startCandidates[cryptoRandomInt(startCandidates.length)];
+
+    function runSearch(useWarnsdorff, maxSteps) {
+      const path = new Array(n);
+      const visited = new Array(n).fill(false);
+      path[0] = start;
+      visited[start] = true;
+      let steps = 0;
+
+      function canStillComplete(curr, depth) {
+        if (depth === n) return true;
+
+        // Start vertex must still have at least one unvisited predecessor
+        let startHasPred = false;
+        const startIn = incoming[start];
+        for (let i = 0; i < startIn.length; i++) {
+          if (!visited[startIn[i]]) {
+            startHasPred = true;
+            break;
+          }
+        }
+        if (!startHasPred) return false;
+
+        // Every unvisited vertex must have at least one valid exit (unvisited or start)
+        // and at least one valid entry (unvisited or curr)
+        for (let v = 0; v < n; v++) {
+          if (visited[v]) continue;
+
+          let hasExit = false;
+          const outList = allowed[v];
+          for (let i = 0; i < outList.length; i++) {
+            const nxt = outList[i];
+            if (!visited[nxt] || nxt === start) {
+              hasExit = true;
+              break;
+            }
+          }
+          if (!hasExit) return false;
+
+          let hasEntry = false;
+          const inList = incoming[v];
+          for (let i = 0; i < inList.length; i++) {
+            const prev = inList[i];
+            if (!visited[prev] || prev === curr) {
+              hasEntry = true;
+              break;
+            }
+          }
+          if (!hasEntry) return false;
+        }
+        return true;
+      }
+
+      function countUnvisitedExits(v) {
+        let count = 0;
+        const outList = allowed[v];
+        for (let i = 0; i < outList.length; i++) {
+          if (!visited[outList[i]]) count++;
+        }
+        return count;
+      }
+
+      function dfs(depth) {
+        const curr = path[depth - 1];
+        if (depth === n) {
+          return allowedSets[curr].has(start);
+        }
+        if (++steps > maxSteps) return false;
+
+        const candidates = [];
+        const outList = allowed[curr];
+        for (let i = 0; i < outList.length; i++) {
+          const nxt = outList[i];
+          if (!visited[nxt]) candidates.push(nxt);
+        }
+        if (candidates.length === 0) return false;
+
+        shuffleInPlace(candidates);
+        if (useWarnsdorff && candidates.length > 1) {
+          candidates.sort((a, b) => countUnvisitedExits(a) - countUnvisitedExits(b));
+        }
+
+        for (let i = 0; i < candidates.length; i++) {
+          const nxt = candidates[i];
+          visited[nxt] = true;
+          path[depth] = nxt;
+
+          if (canStillComplete(nxt, depth + 1) && dfs(depth + 1)) {
+            return true;
+          }
+
+          visited[nxt] = false;
+        }
+
+        return false;
+      }
+
+      if (!dfs(1)) return null;
+
+      const assigned = new Array(n);
+      for (let i = 0; i < n; i++) {
+        assigned[path[i]] = path[(i + 1) % n];
+      }
+      return assigned;
+    }
+
+    // Phase 1: Pure randomized DFS for uniform randomness on typical graphs
+    let assigned = runSearch(false, 25000);
+    // Phase 2: Warnsdorff-guided randomized fallback for tightly constrained graphs
+    if (!assigned) {
+      assigned = runSearch(true, 90000);
+    }
+
+    if (!assigned) {
+      return {
+        ok: false,
+        error:
+          'Mevcut yasaklı eşleşmelerle kesintisiz tek zincir oluşturulamadı. Bazı kısıtlamaları kaldırabilir veya Standart Mod\'u seçebilirsiniz.',
+      };
+    }
+
+    const assignments = participants.map((giver, idx) => ({
+      giver,
+      receiver: participants[assigned[idx]],
+    }));
+
+    return { ok: true, assignments };
+  }
+
+  /**
    * Computes a cryptographically randomized valid draw respecting all exclusions.
-   * Uses Minimum Remaining Values (MRV) backtracking with randomized tie-breaking
-   * and randomized candidate ordering.
+   * Supports two modes:
+   * - 'standard': General derangement respecting exclusions
+   * - 'chain': Single continuous Hamiltonian cycle (no mutual pairs, no sub-cycles)
    *
    * @param {Array<{id: string, name: string}>} participants
    * @param {Array<{fromId: string, toId: string, mutual?: boolean}>} exclusions
+   * @param {{ mode?: 'standard' | 'chain' }} [options]
    * @returns {{ ok: true, assignments: Array<{giver: object, receiver: object}> } | { ok: false, error: string }}
    */
-  function generateDraw(participants, exclusions) {
+  function generateDraw(participants, exclusions, options) {
     if (!Array.isArray(participants) || participants.length < 3) {
       return {
         ok: false,
@@ -110,11 +267,16 @@
       };
     }
 
+    const mode = options && options.mode === 'chain' ? 'chain' : 'standard';
     const n = participants.length;
     const allowed = buildAdjacency(participants, exclusions);
     const check = quickFeasibilityCheck(participants, allowed);
     if (!check.ok) {
       return { ok: false, error: check.reason };
+    }
+
+    if (mode === 'chain') {
+      return generateChainDraw(participants, allowed);
     }
 
     // Randomized base order for tie-breaking among equally constrained givers
@@ -196,8 +358,8 @@
   /**
    * Quick check whether a valid draw exists with current participants & exclusions.
    */
-  function canDraw(participants, exclusions) {
-    return generateDraw(participants, exclusions);
+  function canDraw(participants, exclusions, options) {
+    return generateDraw(participants, exclusions, options);
   }
 
   const api = {

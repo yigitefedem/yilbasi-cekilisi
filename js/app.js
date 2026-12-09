@@ -8,7 +8,8 @@
   const state = {
     participants: [], // { id: string, name: string }
     exclusions: [], // { id: string, fromId: string, toId: string, mutual: boolean }
-    activeDraw: null, // { title: string, note: string, links: [{ id, giverName, url, sent }] }
+    drawMode: 'standard', // 'standard' | 'chain'
+    activeDraw: null, // { title: string, note: string, mode: string, links: [{ id, giverName, url, sent }] }
     activeReveal: null, // { giver, receiver, title, note } — receiver stays in closure until unsealed
   };
 
@@ -59,8 +60,12 @@
     drawErrorBox: document.getElementById('drawErrorBox'),
     generateDrawBtn: document.getElementById('generateDrawBtn'),
     drawReadinessHint: document.getElementById('drawReadinessHint'),
+    modeRadios: document.querySelectorAll('input[name="drawMode"]'),
+    modeCards: document.querySelectorAll('[data-mode-card]'),
 
     shareHeading: document.getElementById('shareHeading'),
+    shareModeBadge: document.getElementById('shareModeBadge'),
+    shareChainTip: document.getElementById('shareChainTip'),
     shareProgressText: document.getElementById('shareProgressText'),
     shareMetaNote: document.getElementById('shareMetaNote'),
     shareProgressBar: document.getElementById('shareProgressBar'),
@@ -442,6 +447,14 @@
       el.exclusionList.appendChild(li);
     });
 
+    // Sync mode radio UI
+    el.modeRadios.forEach((radio) => {
+      radio.checked = radio.value === state.drawMode;
+    });
+    el.modeCards.forEach((card) => {
+      card.classList.toggle('is-selected', card.dataset.modeCard === state.drawMode);
+    });
+
     // Draw readiness
     const ready = count >= 3;
     el.generateDrawBtn.disabled = !ready;
@@ -452,10 +465,12 @@
           ? 'Kurayı başlatmak için en az 3 katılımcı ekleyin.'
           : `Gizli çekiliş için en az ${remaining} kişi daha ekleyin.`;
     } else {
+      const modeLabel =
+        state.drawMode === 'chain' ? 'Kesintisiz Zincir Modu ile ' : '';
       el.drawReadinessHint.textContent =
         exclCount > 0
-          ? `${count} katılımcı ve ${exclCount} yasaklı eşleşme kuralıyla kura çekmeye hazır.`
-          : `${count} katılımcı için gizli bağlantılar oluşturulmaya hazır.`;
+          ? `${modeLabel}${count} katılımcı ve ${exclCount} yasaklı eşleşme kuralıyla kura çekmeye hazır.`
+          : `${modeLabel}${count} katılımcı için gizli bağlantılar oluşturulmaya hazır.`;
     }
   }
 
@@ -489,7 +504,9 @@
   function runDraw() {
     setDrawError('');
 
-    const result = window.KuraMatcher.generateDraw(state.participants, state.exclusions);
+    const result = window.KuraMatcher.generateDraw(state.participants, state.exclusions, {
+      mode: state.drawMode,
+    });
     if (!result.ok) {
       setDrawError(result.error);
       return false;
@@ -515,7 +532,7 @@
       };
     });
 
-    state.activeDraw = { title, note, links };
+    state.activeDraw = { title, note, mode: state.drawMode, links };
     persistShareState();
     showView('share');
     renderShareView();
@@ -545,12 +562,16 @@
 
   function renderShareView() {
     if (!state.activeDraw) return;
-    const { title, note, links } = state.activeDraw;
+    const { title, note, mode, links } = state.activeDraw;
     const total = links.length;
     const sentCount = links.filter((l) => l.sent).length;
     const pct = total > 0 ? Math.round((sentCount / total) * 100) : 0;
 
     el.shareHeading.textContent = `${title} — Kura Hazır!`;
+    const isChain = mode === 'chain';
+    el.shareModeBadge.textContent = isChain ? 'Kesintisiz Zincir Modu (Tek Halka)' : '';
+    el.shareModeBadge.classList.toggle('hidden', !isChain);
+    el.shareChainTip.classList.toggle('hidden', !isChain);
     el.shareProgressText.textContent = `${sentCount} / ${total} bağlantı paylaşıldı`;
     el.shareMetaNote.textContent = note ? `Not: ${note}` : '';
     el.shareProgressBar.style.width = `${pct}%`;
@@ -843,6 +864,17 @@
 
     el.addExclusionBtn.addEventListener('click', addExclusionRule);
 
+    // Draw mode selection
+    el.modeRadios.forEach((radio) => {
+      radio.addEventListener('change', () => {
+        if (radio.checked) {
+          state.drawMode = radio.value === 'chain' ? 'chain' : 'standard';
+          setDrawError('');
+          renderOrganizer();
+        }
+      });
+    });
+
     // Generate draw
     el.generateDrawBtn.addEventListener('click', runDraw);
 
@@ -912,6 +944,7 @@
       const saved = restoreShareState();
       if (saved) {
         state.activeDraw = saved;
+        state.drawMode = saved.mode === 'chain' ? 'chain' : 'standard';
         state.participants = saved.links.map((l) => ({ id: l.id, name: l.giverName }));
       }
     }
